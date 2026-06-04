@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Site Pour Mon Amour</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <canvas id="canvas-stars"></canvas>
+    <canvas id="stella-interact"></canvas>
+
+    <!-- DEV TOOLS -->
+    <div id="dev-container">
+        <div id="dev-icon" onclick="openPinPad()">🛠️</div>
+        <div id="pin-pad" class="dev-modal">
+            <h3>ACCÈS SYSTÈME</h3>
+            <input type="password" id="pin-input" maxlength="4" placeholder="****">
+            <div class="pin-buttons">
+                <button onclick="checkPin()">VALIDER</button>
+                <button onclick="closePinPad()">ANNULER</button>
+            </div>
+        </div>
+        <div id="dev-panel" class="dev-panel">
+            <p style="color: var(--arduino-pink); font-size:10px; margin-bottom:10px;">MODE ADMIN</p>
+            <button onclick="goToStep(1)">1. Login</button>
+            <button onclick="goToStep(2)">2. Coeur Raphael</button>
+            <button onclick="goToStep('loading')">2.5 Loading</button>
+            <button onclick="goToStep(3)">3. Etoiles souvenirs</button>
+            <button onclick="goToStep(4)">4. Puzzle</button>
+            <button onclick="triggerVictory()" style="background:#2a1a00; border-color:var(--gold); color:var(--gold);">5. Winner 🏆</button>
+            <button onclick="closeDevPanel()" style="background:#441111; color:white; margin-top:10px;">FERMER</button>
+        </div>
+    </div>
+    <div class="overlay">
+        <div class="card" id="main-card">
+
+            <div id="step1" class="step active">
+                <h2 class="t-blue">Accès Archive</h2>
+
+                <div class="input-container">
+                    <label>PRENOM DE LA FEMME QUE JAIME</label>
+                    <input type="text" id="fn" placeholder="Entre ton prenom mon bb...">
+                </div>
+
+                <div class="input-container">
+                    <label>DATE_DE_MA_DEMANDE (COUPLE)</label>
+                    <input type="text" id="dt" placeholder="JJ/MM/AAAA">
+                </div>
+
+                <div class="input-container">
+                    <label>LIEU DE MA DEMANDE</label>
+                    <input type="text" id="pl" placeholder="Je sais que tu le sais...">
+                </div>
+
+                <button class="btn-sync" onclick="checkAuth()">SYNCHRONISER</button>
+            </div>
+
+            <div id="step2" class="step">
+                <div class="arduino-header">
+                    <div class="arduino-status-bar">
+                        <span class="status-dot"></span>
+                        <span class="status-text">MODULE HEART — PIN 13</span>
+                    </div>
+                    <h2 class="t-pink">ARDUINO COEUR RAPHAEL</h2>
+                </div>
+                <div class="helper-msg" id="helper">
+                    <b>Système :</b> "Module 'heart' détecté sur le PIN 13. Initialisation logicielle requise."
+                </div>
+                <div id="sin-monitor">
+                    <p style="color: #666;">// Moniteur série v2.1</p>
+                    <p style="color: #666;">// Le coeur de Raphael est eteint, allume le !!</p>
+                    <p style="color: #666;">// État : En attente du setup...</p>
+                </div>
+
+                <div id="heart-module">❤️</div>
+                <div id="heart-label" class="heart-label">heart_status: <span id="heart-status-text">OFF</span></div>
+                <input type="text" id="sin-input" placeholder="pinM... ?? digitalWr... ? A toi de jouer bb" onkeypress="runSinCode(event)">
+            </div>
+
+            <div id="step-loading" class="step">
+                <div class="loading-wrapper">
+                    <div class="loading-icon">✦</div>
+
+                    <h2 class="t-pink loading-title">Restauration en cours</h2>
+                    <div class="loading-messages">
+                        <p id="load-message" class="load-msg">Initialisation ...</p>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="load-bar">
+                            <div class="progress-glow"></div>
+                        </div>
+                    </div>
+                    <p id="load-percent" class="load-percent">0%</p>
+                    <div class="loading-particles" id="loading-particles"></div>
+                </div>
+            </div>
+
+            <div id="step3" class="step">
+                <h2 class="t-blue">Ciel des Souvenirs</h2>
+                <p style="color:rgba(255,255,255,0.6); font-size:13px; margin-bottom:5px;">Des etoiles sont differentes j'ai l'impression non ?...</p>
+                <div class="star-counter" id="star-counter">
+                    <span class="counter-icon">✦</span>
+                    <span id="counter-text">0 / 4 souvenirs remémorés</span>
+                </div>
+                <button class="btn-core-access" id="btn-core-access" onclick="goToStep(4)">ACCÉDER AU NOYAU CENTRAL 🔓</button>
+            </div>
+        </div>
+    </div>
+    <div id="geoguessr-overlay" class="geo-overlay">
+        <div class="geo-window">
+            <div class="riddle-container">
+                <p class="riddle-label">✦ SOUVENIR STELLAIRE ✦</p>
+                <p id="riddle-text">Chargement de l'énigme ...</p>
+            </div>
+
+            <div id="map"></div>
+
+            <div class="geo-footer">
+                <button class="btn-sync" onclick="validateGeoGuess()">VALIDER MA POSITION</button>
+                <button class="btn-cancel" onclick="closeGeoGame()">RETOUR AUX ÉTOILES</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="memory-overlay" class="memory-overlay">
+        <canvas id="memory-particles-canvas"></canvas>
+        <div class="memory-hearts-container" id="memory-hearts-container"></div>
+        <div class="memory-content">
+            <div class="memory-star-icon">✦</div>
+            <h2 class="memory-title">Souvenir restauré</h2>
+            <div class="memory-text-container">
+                <p id="memory-typewriter-text" class="memory-typewriter"></p>
+                <span class="typewriter-cursor" id="typewriter-cursor">|</span>
+            </div>
+            <button class="btn-memory-continue" id="btn-memory-continue" onclick="closeMemoryOverlay()">Continuer ✦</button>
+        </div>
+    </div>
+    <div id="victory-overlay" class="victory-overlay">
+        <canvas id="victory-particles"></canvas>
+        <div class="victory-content">
+            <div class="victory-hearts-rain" id="victory-hearts-rain"></div>
+            <div class="victory-light-burst" id="victory-light-burst"></div>
+            <div class="winner-glass-card">
+                <div class="winner-romantic-orbit" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <div class="victory-icon">💖</div>
+                <p class="victory-text" id="victory-text">Bravo mon coeur tu as reussi, j'espere que ca ta plus, j'ai mis bcp de temps à crée tout ca alors j'espere que tu t'ai amuser. Maintenant je te laisse acceder au message final que tu as reussi a décrypter !!</p>
+                <button class="btn-winner-message" id="btn-winner-message" onclick="accessFinalMessage()">Acceder au message</button>
+                <div class="victory-final-heart" id="victory-final-heart">❤️</div>
+            </div>
+        </div>
+    </div>
+    <div id="puzzle-overlay" class="puzzle-overlay">
+        <canvas id="puzzle-bg-particles"></canvas>
+        <div class="puzzle-phase1" id="puzzle-phase1">
+            <div class="corrupted-terminal">
+                <div class="terminal-header">
+                    <span class="terminal-dot red"></span>
+                    <span class="terminal-dot yellow"></span>
+                    <span class="terminal-dot green"></span>
+                    <span class="terminal-title">NOYAU_CENTRAL.exe — Mémoire critique</span>
+                </div>
+                <div class="corrupted-text-container" id="corrupted-text-container">
+                </div>
+            </div>
+            <p class="corruption-warning">⚠️ Un Problème est survenu. Échec de la synchronisation. Maintenance nécessaire, il faut m'aider  ⚠️</p>
+            <button class="btn-repair" id="btn-start-repair" onclick="startPuzzlePhase2()">COMMENCER À RÉPARER</button>
+        </div>
+        <div class="puzzle-phase2" id="puzzle-phase2">
+            <div class="puzzle-header">
+                <h2 class="t-pink puzzle-title">Réparation en cours</h2>
+                <p class="puzzle-hint">Clique sur une pièce adjacente à l'espace vide pour la déplacer</p>
+                <div class="puzzle-progress">
+                    <span class="counter-icon">🧩</span>
+                    <span id="puzzle-counter-text">0 mouvements</span>
+                </div>
+            </div>
+            <div class="puzzle-board" id="puzzle-board">
+            </div>
+            <div class="puzzle-preview" id="puzzle-preview" aria-hidden="true"></div>
+            <button class="btn-shuffle" id="btn-shuffle" onclick="shufflePuzzle()">MÉLANGER 🔀</button>
+        </div>
+
+        <div class="puzzle-phase3" id="puzzle-phase3">
+            <div class="decrypted-content">
+                <div class="decrypted-icon">💌</div>
+                <h2 class="decrypted-title">Tout les test on été reussis !!</h2>
+                <div class="decrypted-text-container" id="decrypted-text-container">
+                </div>
+                <div class="decrypted-heart">❤️</div>
+            </div>
+        </div>
+        <div class="puzzle-flash" id="puzzle-flash"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
